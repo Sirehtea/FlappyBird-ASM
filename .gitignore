@@ -1,0 +1,30 @@
+# TASM / WLINK / Watcom build output
+*.obj
+*.OBJ
+*.exe
+*.EXE
+*.com
+*.COM
+*.map
+*.MAP
+*.lst
+*.LST
+*.err
+*.ERR
+*.sym
+*.SYM
+
+# Editor and temporary files
+*.bak
+*.BAK
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local logs / temporary archives
+*.log
+*.LOG
