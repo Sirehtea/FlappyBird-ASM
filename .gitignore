@@ -28,3 +28,7 @@ Thumbs.db
 # Local logs / temporary archives
 *.log
 *.LOG
+
+# Host-side asset script
+__pycache__/
+*.pyc
