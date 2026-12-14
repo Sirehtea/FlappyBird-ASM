@@ -7,7 +7,7 @@ Environment: ASMBox (DOSBox), Turbo Assembler IDEAL syntax, Watcom WMake/WLINK a
 
 Keep the following files together in a directory accessible from ASMBox:
 
-- `HELLO.ASM`
+- `FBIRD.ASM`
 - `MAKEFILE`
 - `BIRD.BIN`
 - `BG.BIN`
@@ -17,15 +17,16 @@ In ASMBox:
 
 ```dos
 wmake
-HELLO.exe
+FBIRD.exe
 ```
 
 The generated EXE and OBJ are not included. No Python installation is needed for the DOS build.
 
 ## Controls
 
-- Menu: 1 (Easy), 2 (Normal), 3 (Hard), Esc (exit).
+- Main menu: 1 (Easy), 2 (Normal), 3 (Hard), Esc (exit). The menu uses the game background.
 - Space starts a round. Press Space again to flap; each new press gives one impulse.
+- During the ready screen or a round, M returns to the main menu.
 - Game over: Space creates a new round, M returns to the menu, Esc exits.
 
 ## Gameplay
@@ -46,7 +47,7 @@ The generated EXE and OBJ are not included. No Python installation is needed for
 - Mode 13h: 320 x 200, indexed 8-bit pixels.
 - Draw the entire frame into a 64,000-byte RAM buffer, then copy to VGA with `REP MOVSD`. Horizontal fills use `REP STOSB`.
 - The background is 640 x 200 bytes. Each row is copied with wrap-around; `BG.PAL` defines 16 landscape colors, leaving the original bird palette intact.
-- Keyboard IRQ1: use DPMI protected-mode vector services and scan codes; restore the original vector on return to the menu/exit. BIOS keyboard is used only in the menu.
+- Keyboard IRQ1: use DPMI protected-mode vector services and scan codes during gameplay; restore the original vector before static menus and exit. BIOS keyboard handles the main and game-over menus.
 - PC speaker sound effects via the PIT.
 
 ## Optional asset conversion (on the host)

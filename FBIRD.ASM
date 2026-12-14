@@ -72,11 +72,42 @@ start:
 show_menu:
     call stop_sound
     call restore_keyboard
-    mov ax, 0003h
+    mov ax, 0013h
     int 10h
-    mov edx, offset menu_str
-    mov ah, 09h
-    int 21h
+    cld
+    push ds
+    pop es
+    call set_background_palette
+    mov [background_x], 0
+    call draw_background
+    call draw_body, 12, 0, 54
+    call draw_cap, 9, 54
+    call draw_cap, 9, 143
+    call draw_body, 12, 151, 49
+    call draw_body, 286, 0, 75
+    call draw_cap, 283, 75
+    call draw_cap, 283, 128
+    call draw_body, 286, 136, 64
+    call draw_rect, 41, 19, 238, 2, 10
+    call draw_rect, 41, 177, 238, 2, 10
+    call draw_rect, 41, 19, 2, 160, 10
+    call draw_rect, 277, 19, 2, 160, 10
+    call draw_rect, 43, 21, 234, 156, 0
+    call draw_text, 127, 33, offset title_text, 15
+    call draw_text, 112, 44, offset subtitle_text, 10
+    call draw_rect, 64, 58, 192, 1, 8
+    call draw_text, 110, 70, offset difficulty_text, 15
+    call draw_text, 78, 87, offset easy_text, 10
+    call draw_text, 138, 87, offset normal_text, 14
+    call draw_text, 218, 87, offset hard_text, 4
+    call draw_rect, 64, 105, 192, 1, 8
+    call draw_text, 91, 117, offset start_help_text, 15
+    call draw_text, 112, 130, offset menu_help_text, 10
+    call draw_text, 133, 143, offset quit_help_text, 15
+    call draw_text, 96, 158, offset life_help_text, 4
+    call draw_text, 164, 158, offset shield_help_text, 9
+    call draw_text, 124, 169, offset slow_help_text, 14
+    call present_frame
 
 menu_input:
     ; BIOS keyboard is fine in static menus, not in gameplay (WPO4).
@@ -137,6 +168,8 @@ init_game:
     call present_frame
 
 ready_loop:
+    cmp [menu_event], 0
+    jne show_menu
     call wait_vblank, 1
     cmp [esc_event], 0
     jne exit_program
@@ -149,6 +182,8 @@ ready_loop:
 game_loop:
     ; 1. Input / timers. Events are latched by the IRQ1 handler.
     call update_timers
+    cmp [menu_event], 0
+    jne show_menu
     cmp [esc_event], 0
     jne exit_program
     xor eax, eax
@@ -196,25 +231,31 @@ render_next:
 
 game_over:
     call stop_sound
+    call restore_keyboard
+    cmp [menu_event], 0
+    jne show_menu
     call render_frame
     call draw_rect, 49, 72, 222, 48, 0
     call draw_text, 133, 80, offset dead_text, 15
     call draw_text, 94, 94, offset restart_text, 15
     call draw_text, 133, 106, offset exit_text, 15
     call present_frame
-    mov [space_event], 0
-    mov [menu_event], 0
 wait_restart:
     call wait_vblank, 1
-    cmp [esc_event], 0
-    jne exit_program
-    cmp [menu_event], 0
-    jne show_menu
-    xor eax, eax
-    xchg al, [space_event]
-    test al, al
+    mov ah, 01h
+    int 16h
     jz wait_restart
-    jmp init_game
+    xor ah, ah
+    int 16h
+    cmp al, 27
+    je exit_program
+    cmp al, 'm'
+    je show_menu
+    cmp al, 'M'
+    je show_menu
+    cmp al, ' '
+    je init_game
+    jmp wait_restart
 
 keyboard_error:
     call restore_keyboard
@@ -1169,12 +1210,18 @@ PROC wait_vblank
 ENDP wait_vblank
 
 DATASEG
-    menu_str db 13,10,'             FLAPPY BIRD - COMPUTERSYSTEMEN',13,10,13,10
-             db '                 1 - EASY',13,10
-             db '                 2 - NORMAL',13,10
-             db '                 3 - HARD',13,10,13,10
-             db '   SPACE: flap   ESC: exit   M: menu after game over',13,10
-             db '   Red: life   Blue: shield   Yellow: slow',13,10,'$'
+    title_text db 'FLAPPY BIRD',0
+    subtitle_text db 'COMPUTERSYSTEMEN',0
+    difficulty_text db 'CHOOSE DIFFICULTY',0
+    easy_text db '1 EASY',0
+    normal_text db '2 NORMAL',0
+    hard_text db '3 HARD',0
+    start_help_text db 'SPACE TO START AND FLAP',0
+    menu_help_text db 'M: MENU IN GAME',0
+    quit_help_text db 'ESC: QUIT',0
+    life_help_text db 'RED LIFE',0
+    shield_help_text db 'BLUE SHIELD',0
+    slow_help_text db 'YELLOW SLOW',0
     err_file_msg db 'Asset missing or incomplete: BIRD.BIN, BG.BIN or BG.PAL',13,10,'$'
     key_error_msg db 'Cannot install protected-mode keyboard handler.',13,10,'$'
     bird_filename db 'BIRD.BIN',0
