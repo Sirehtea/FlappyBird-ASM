@@ -115,10 +115,16 @@ menu_input:
     int 16h
     cmp al, 27
     je exit_program
+    cmp ah, 02h
+    je set_easy
     cmp al, '1'
     je set_easy
+    cmp ah, 03h
+    je set_normal
     cmp al, '2'
     je set_normal
+    cmp ah, 04h
+    je set_hard
     cmp al, '3'
     jne menu_input
 
@@ -249,6 +255,10 @@ wait_restart:
     int 16h
     cmp al, 27
     je exit_program
+    cmp ah, 32h
+    je show_menu
+    cmp ah, 27h
+    je show_menu
     cmp al, 'm'
     je show_menu
     cmp al, 'M'
@@ -407,7 +417,7 @@ keyboard_irq:
     cmp al, 0E0h
     jne irq_not_prefix
     mov [extended_key], 1
-    jmp irq_ack
+    jmp SHORT irq_ack
 irq_not_prefix:
     cmp [extended_key], 0
     je irq_regular
@@ -432,8 +442,11 @@ irq_escape:
     mov [esc_event], 1
     jmp irq_ack
 irq_menu:
-    cmp al, 32h               ; M make
+    cmp al, 27h               ; AZERTY
+    je irq_mark_menu
+    cmp al, 32h               ; QWERTY
     jne irq_ack
+irq_mark_menu:
     mov [menu_event], 1
 irq_ack:
     mov al, 20h               ; end-of-interrupt to master PIC
@@ -564,6 +577,7 @@ PROC update_pipes
     mov ebx, [base_speed]
     cmp [slow_timer], 0
     je @@speed_ok
+    dec [slow_timer]
     dec ebx
     cmp ebx, 1
     jge @@speed_ok
@@ -668,7 +682,7 @@ PROC check_collision
 @@next:
     mov ebx, [esi + pipe_record.px]
     cmp ebx, BIRD_X + BIRD_W
-    jge @@advance
+    jge SHORT @@advance
     mov eax, ebx
     add eax, PIPE_W
     cmp eax, BIRD_X
@@ -735,6 +749,8 @@ PROC handle_collision
     jmp @@damage
 @@mark:
     mov [esi + pipe_record.failed], 1
+    ; Cancel only this pipe's uncollected bonus before recentering the bird.
+    mov [esi + pipe_record.bonus], BONUS_NONE
     mov eax, [esi + pipe_record.gap_h]
     sub eax, BIRD_H
     shr eax, 1
@@ -813,12 +829,8 @@ ENDP flap
 PROC update_timers
     USES eax
     cmp [grace_timer], 0
-    je @@slow
-    dec [grace_timer]
-@@slow:
-    cmp [slow_timer], 0
     je @@sound
-    dec [slow_timer]
+    dec [grace_timer]
 @@sound:
     cmp [sound_timer], 0
     je @@done
